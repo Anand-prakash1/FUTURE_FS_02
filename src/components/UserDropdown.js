@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout, loginSuccess } from '../redux/slices/userSlice';
 import { Link } from 'react-router-dom';
-import { FiUser, FiLogOut, FiSettings, FiShoppingBag, FiMail, FiX } from 'react-icons/fi';
+import { FiUser, FiLogOut, FiSettings, FiShoppingBag, FiX } from 'react-icons/fi';
 import { FcGoogle } from 'react-icons/fc';
 
 const UserDropdown = () => {
@@ -12,6 +12,25 @@ const UserDropdown = () => {
   const [password, setPassword] = useState('');
   const dispatch = useDispatch();
   const { isAuthenticated, user } = useSelector((state) => state.user);
+  const dropdownRef = useRef(null);
+  const modalRef = useRef(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+      if (modalRef.current && !modalRef.current.contains(event.target) && showLoginModal) {
+        setShowLoginModal(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showLoginModal]);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -19,10 +38,8 @@ const UserDropdown = () => {
   };
 
   const handleGoogleLogin = () => {
-    // Google login simulation
     setShowLoginModal(true);
     
-    // After 1.5 seconds, simulate successful Google login
     setTimeout(() => {
       dispatch(loginSuccess({
         name: 'Google User',
@@ -54,88 +71,86 @@ const UserDropdown = () => {
   if (!isAuthenticated) {
     return (
       <>
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center space-x-2 bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-lg transition"
-        >
-          <FiUser className="text-white" />
-          <span className="text-white">Login / Signup</span>
-        </button>
+        <div ref={dropdownRef} className="relative">
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="flex items-center space-x-2 bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded-lg transition"
+          >
+            <FiUser className="text-white" />
+            <span className="text-white">Login / Signup</span>
+          </button>
 
-        {isOpen && (
-          <div className="absolute right-0 mt-2 w-64 bg-gray-800 rounded-lg shadow-xl z-50 border border-gray-700">
-            <div className="p-4 border-b border-gray-700">
-              <h3 className="font-bold text-white text-lg">Welcome to ShopEasy</h3>
-              <p className="text-sm text-gray-400">Login to continue shopping</p>
-            </div>
-            
-            <div className="p-4 space-y-3">
-              {/* Google Login Button */}
-              <button
-                onClick={handleGoogleLogin}
-                className="w-full flex items-center justify-center space-x-3 bg-white hover:bg-gray-100 text-gray-800 font-medium py-3 px-4 rounded-lg transition border border-gray-300"
-              >
-                <FcGoogle className="text-2xl" />
-                <span className="font-semibold">Continue with Google</span>
-              </button>
-              
-              {/* Divider */}
-              <div className="flex items-center my-4">
-                <div className="flex-grow border-t border-gray-700"></div>
-                <span className="mx-4 text-gray-400 text-sm">OR</span>
-                <div className="flex-grow border-t border-gray-700"></div>
+          {isOpen && (
+            <div className="absolute right-0 mt-2 w-64 bg-gray-800 rounded-lg shadow-xl z-50 border border-gray-700">
+              <div className="p-4 border-b border-gray-700">
+                <h3 className="font-bold text-white text-lg">Welcome to ShopEasy</h3>
+                <p className="text-sm text-gray-400">Login to continue shopping</p>
               </div>
               
-              {/* Email Login Form */}
-              <form onSubmit={handleEmailLogin} className="space-y-3">
-                <div>
-                  <input
-                    type="email"
-                    placeholder="Email address"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-secondary"
-                    required
-                  />
-                </div>
-                <div>
-                  <input
-                    type="password"
-                    placeholder="Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-secondary"
-                    required
-                  />
-                </div>
+              <div className="p-4 space-y-3">
                 <button
-                  type="submit"
-                  className="w-full bg-secondary hover:bg-accent text-primary font-bold py-3 rounded-lg transition"
+                  onClick={handleGoogleLogin}
+                  className="w-full flex items-center justify-center space-x-3 bg-white hover:bg-gray-100 text-gray-800 font-medium py-3 px-4 rounded-lg transition border border-gray-300"
                 >
-                  Continue with Email
+                  <FcGoogle className="text-2xl" />
+                  <span className="font-semibold">Continue with Google</span>
                 </button>
-              </form>
-              
-              {/* Signup Link */}
-              <div className="text-center mt-4">
-                <p className="text-sm text-gray-400">
-                  New to ShopEasy?{' '}
-                  <button 
-                    onClick={() => setEmail('newuser@example.com')}
-                    className="text-secondary hover:text-accent font-medium"
+                
+                <div className="flex items-center my-4">
+                  <div className="flex-grow border-t border-gray-700"></div>
+                  <span className="mx-4 text-gray-400 text-sm">OR</span>
+                  <div className="flex-grow border-t border-gray-700"></div>
+                </div>
+                
+                <form onSubmit={handleEmailLogin} className="space-y-3">
+                  <div>
+                    <input
+                      type="email"
+                      placeholder="Email address"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-secondary"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <input
+                      type="password"
+                      placeholder="Password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-secondary"
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full bg-secondary hover:bg-accent text-primary font-bold py-3 rounded-lg transition"
                   >
-                    Create an account
+                    Continue with Email
                   </button>
-                </p>
+                </form>
+                
+                <div className="text-center mt-4">
+                  <p className="text-sm text-gray-400">
+                    New to ShopEasy?{' '}
+                    <button 
+                      onClick={() => setEmail('newuser@example.com')}
+                      className="text-secondary hover:text-accent font-medium"
+                    >
+                      Create an account
+                    </button>
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Google Login Modal */}
         {showLoginModal && (
           <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-            <div className="bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 border border-gray-700">
+            <div ref={modalRef} className="bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 border border-gray-700">
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-xl font-bold text-white">Google Login</h3>
                 <button 
@@ -169,7 +184,7 @@ const UserDropdown = () => {
   }
 
   return (
-    <div className="relative">
+    <div ref={dropdownRef} className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center space-x-2 hover:bg-gray-800 p-2 rounded-lg transition"
